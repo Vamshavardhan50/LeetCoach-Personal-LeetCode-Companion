@@ -1,0 +1,663 @@
+// ================== Helpers ==================
+function getProblemSlug() {
+  const match = window.location.pathname.match(/\/problems\/([^/]+)\//);
+  return match ? match[1] : null;
+}
+
+function getProblemTitle() {
+  const h1 = document.querySelector("h1");
+  return h1 ? h1.innerText.trim() : null;
+}
+
+// ================== Storage ==================
+function loadLeetCoachStorage() {
+  return new Promise((resolve) => {
+    chrome.storage.sync.get(["leetcoach"], (res) => {
+      resolve(res.leetcoach || {});
+    });
+  });
+}
+
+function saveLeetCoachStorage(data) {
+  return new Promise((resolve) => {
+    chrome.storage.sync.set({ leetcoach: data }, () => resolve());
+  });
+}
+
+// ================== Test Cases Tab ==================
+function renderTestCasesTab(container, problemData, storage) {
+  const cases = problemData.testCases || [];
+
+  container.innerHTML = `
+    <div>
+      <div class="lc-section">
+        <div class="lc-section-header">
+          <h4>Add Test Case</h4>
+          <button id="lc-tc-auto" class="lc-btn-icon" title="Auto-detect from page">⚡</button>
+        </div>
+        <textarea
+          id="lc-tc-input"
+          class="lc-textarea"
+          placeholder="Write or paste your test input here..."
+        ></textarea>
+
+        <div class="lc-row-inline">
+          <input
+            id="lc-tc-name"
+            class="lc-input"
+            placeholder="Name (e.g., edge case 1)"
+          />
+          <button id="lc-tc-save" class="lc-btn">💾 Save</button>
+        </div>
+
+        <p class="lc-help">
+          💡 Saved per problem. Use "Copy" to paste into LeetCode's test input.
+        </p>
+      </div>
+
+      <div class="lc-section">
+        <div class="lc-section-header">
+          <h4>Saved Test Cases (${cases.length})</h4>
+        </div>
+        ${
+          cases.length === 0
+            ? `<div class="lc-empty-state">
+                <span class="lc-empty-icon">📝</span>
+                <p>No test cases saved yet</p>
+                <p class="lc-help">Save your edge cases and examples above</p>
+              </div>`
+            : `
+          <ul id="lc-tc-list" class="lc-list">
+            ${cases
+              .map(
+                (tc) => `
+              <li data-id="${tc.id}">
+                <div class="lc-list-main">
+                  <span class="lc-list-title">📋 ${tc.name}</span>
+                  <span class="lc-list-meta">${new Date(
+                    tc.createdAt
+                  ).toLocaleDateString()}</span>
+                </div>
+                <div class="lc-list-actions">
+                  <button class="lc-btn-sm lc-tc-fill" title="Fill textarea">↩️</button>
+                  <button class="lc-btn-sm lc-tc-copy" title="Copy to clipboard">📋</button>
+                  <button class="lc-btn-sm lc-tc-delete" title="Delete">🗑️</button>
+                </div>
+  const inputArea = container.querySelector("#lc-tc-input");
+  const saveBtn = container.querySelector("#lc-tc-save");
+  const nameInput = container.querySelector("#lc-tc-name");
+  const listEl = container.querySelector("#lc-tc-list");
+  const autoBtn = container.querySelector("#lc-tc-auto");
+
+  // Auto-detect test input from LeetCode page
+  autoBtn.addEventListener("click", () => {
+    const testInputArea = document.querySelector('textarea[placeholder*="testcase"]') ||
+                          document.querySelector('.testcase-input textarea') ||
+                          document.querySelector('[data-track-load="testcase_input"]');
+    
+    if (testInputArea && testInputArea.value.trim()) {
+      inputArea.value = testInputArea.value;
+      showNotification("Test input auto-detected from page!", "success");
+    } else {
+      showNotification("No test input found on page", "warning");
+    }
+  });
+          </ul>`
+        }
+      </div>
+    </div>
+  `;
+
+  const inputArea = container.querySelector("#lc-tc-input");
+  const saveBtn = container.querySelector("#lc-tc-save");
+  const nameInput = container.querySelector("#lc-tc-name");
+  const listEl = container.querySelector("#lc-tc-list");
+
+  // Save current textarea content as a test case
+  saveBtn.addEventListener("click", async () => {
+    const rawInput = inputArea.value;
+    if (!rawInput.trim()) {
+      alert("LeetCoach: Input is empty, nothing to save.");
+      return;
+    }
+
+    const name = (nameInput.value || "").trim() || `Case ${cases.length + 1}`;
+
+    const newTc = {
+      id: crypto.randomUUID(),
+      name,
+      input: rawInput,
+      createdAt: Date.now(),
+    };
+
+    problemData.testCases.push(newTc);
+    storage[problemData.slug] = problemData;
+    await saveLeetCoachStorage(storage);
+
+    renderTestCasesTab(container, problemData, storage);
+  });
+
+  // List actions: Fill / Copy / Delete
+  if (listEl) {
+    listEl.addEventListener("click", async (e) => {
+      const li = e.target.closest("li[data-id]");
+      if (!li) return;
+      const id = li.getAttribute("data-id");
+      const tc = problemData.testCases.find((t) => t.id === id);
+      if (!tc) return;
+
+      // Put content back into the LeetCoach textarea
+      if (e.target.classList.contains("lc-tc-fill")) {
+        inputArea.value = tc.input;
+      }
+
+      // Copy to clipboard so you can paste into LeetCode
+      if (e.target.classList.contains("lc-tc-copy")) {
+        try {
+          await navigator.clipboard.writeText(tc.input);
+          showNotification(`Test case "${tc.name}" copied!`, "success");
+        } catch (err) {
+          console.error("Clipboard error", err);
+          showNotification("Could not copy to clipboard.", "error");
+        }
+      }
+
+      // Delete the test case
+      if (e.target.classList.contains("lc-tc-delete")) {
+        if (!confirm(`Delete test case "${tc.name}"?`)) return;
+        problemData.testCases = problemData.testCases.filter(
+          (t) => t.id !== id
+        );
+        storage[problemData.slug] = problemData;
+        await saveLeetCoachStorage(storage);
+        showNotification(`Test case "${tc.name}" deleted.`, "info");
+        renderTestCasesTab(container, problemData, storage);
+      }
+    });
+  }
+}
+
+// ================== Patterns Tab ==================
+const AVAILABLE_PATTERNS = [
+  "Two Pointers",
+  "Sliding Window",
+  "Binary Search",
+  "Greedy",
+  "Dynamic Programming",
+  "Backtracking",
+  "Graph BFS",
+  "Graph DFS",
+  "Tree",
+  "Heap / Priority Queue",
+  "Union-Find",
+  container.innerHTML = `
+    <div>
+      <div class="lc-section">
+        <div class="lc-section-header">
+          <h4>🎯 Algorithm Patterns Used</h4>
+          <span class="lc-tag-badge">${patterns.patterns?.length || 0} selected</span>
+        </div>
+        <div class="lc-pattern-grid">
+          ${AVAILABLE_PATTERNS.map((p) => {
+            const checked = selected.has(p) ? "checked" : "";
+            return `
+              <label class="lc-pattern-chip ${checked ? 'lc-pattern-chip-active' : ''}">
+                <input type="checkbox" value="${p}" ${checked} />
+                <span>${p}</span>
+              </label>
+            `;
+          }).join("")}
+        </div>
+      </div>
+
+      <div class="lc-section">
+        <div class="lc-section-header">
+          <h4>📊 Difficulty Rating</h4>
+        </div>
+        <div class="lc-difficulty-selector">
+          ${DIFFICULTIES.map((d) => {
+            const selected = d === difficulty ? "lc-difficulty-active" : "";
+            const icons = { "Easy": "😊", "Medium": "🤔", "Hard": "😰" };
+            return `
+              <button class="lc-difficulty-btn ${selected}" data-difficulty="${d}">
+                <span class="lc-difficulty-icon">${icons[d]}</span>
+                ${d}
+              </button>
+            `;
+          }).join("")}
+        </div>
+      </div>
+
+      <div class="lc-section">
+        <h4>📝 Your Solution Approach</h4>
+        <textarea
+          id="lc-pattern-notes"
+          class="lc-textarea"
+          placeholder="Describe your solution in plain language...
+Example:
+  const checkboxes = container.querySelectorAll("input[type=checkbox]");
+  const notesArea = container.querySelector("#lc-pattern-notes");
+  const diffBtns = container.querySelectorAll(".lc-difficulty-btn");
+
+  checkboxes.forEach((cb) => {
+    cb.addEventListener("change", async () => {
+      const vals = Array.from(
+        container.querySelectorAll("input[type=checkbox]:checked")
+      ).map((c) => c.value);
+
+      problemData.patterns.patterns = vals;
+      storage[problemData.slug] = problemData;
+      await saveLeetCoachStorage(storage);
+
+      // re-render to update count and active states
+      renderPatternsTab(container, problemData, storage);
+    });
+  });
+
+  diffBtns.forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const selectedDiff = btn.getAttribute("data-difficulty");
+      
+      // Toggle: if clicking the same one, clear it
+      if (problemData.patterns.difficulty === selectedDiff) {
+        problemData.patterns.difficulty = "";
+      } else {
+        problemData.patterns.difficulty = selectedDiff;
+      }
+      
+      storage[problemData.slug] = problemData;
+      await saveLeetCoachStorage(storage);
+      renderPatternsTab(container, problemData, storage);
+    });
+  });
+
+  let notesTimeout;
+  notesArea.addEventListener("input", () => {
+    clearTimeout(notesTimeout);
+    notesTimeout = setTimeout(async () => {
+      problemData.patterns.notes = notesArea.value;
+      storage[problemData.slug] = problemData;
+      await saveLeetCoachStorage(storage);
+      showNotification("Notes auto-saved", "info");
+    }, 1000);
+  }); const vals = Array.from(
+        container.querySelectorAll("input[type=checkbox]:checked")
+      ).map((c) => c.value);
+
+      problemData.patterns.patterns = vals;
+  container.innerHTML = `
+    <div>
+      <div class="lc-hint-info">
+        <span class="lc-hint-icon">💡</span>
+        <p class="lc-help">Write progressive hints for yourself. When you revisit this problem, read Hint 1 → 2 → 3 instead of jumping to the editorial.</p>
+      </div>
+
+      <div class="lc-section">
+        <div class="lc-hint-header">
+          <span class="lc-hint-badge">1</span>
+          <h4>High-level Idea</h4>
+        </div>
+        <textarea
+          id="lc-hint1"
+          class="lc-textarea"
+          placeholder="What's the key insight? (e.g., 'Use a hash map to track seen values')"
+        >${hints.hint1 || ""}</textarea>
+      </div>
+
+      <div class="lc-section">
+        <div class="lc-hint-header">
+          <span class="lc-hint-badge">2</span>
+          <h4>Pattern & Data Structure</h4>
+        </div>
+        <textarea
+          id="lc-hint2"
+          class="lc-textarea"
+          placeholder="Which pattern/structure? (e.g., 'Two pointers after sorting the array')"
+        >${hints.hint2 || ""}</textarea>
+      </div>
+
+      <div class="lc-section">
+        <div class="lc-hint-header">
+          <span class="lc-hint-badge">3</span>
+          <h4>Solution Outline</h4>
+  ["hint1", "hint2", "hint3"].forEach((key) => {
+    const el = container.querySelector(`#lc-${key}`);
+    el.addEventListener("blur", async () => {
+      const oldValue = problemData.hints[key];
+      problemData.hints[key] = el.value;
+      storage[problemData.slug] = problemData;
+      await saveLeetCoachStorage(storage);
+      
+      if (oldValue !== el.value && el.value.trim()) {
+        showNotification("Hint saved!", "success");
+      }
+    });
+  });/div>
+  `;    >${hints.hint1 || ""}</textarea>
+      </div>
+
+      <div class="lc-section">
+        <h4>Hint 2 – pattern / data structure</h4>
+        <textarea
+          id="lc-hint2"
+          class="lc-textarea"
+          placeholder="Example: This can be solved with two pointers and sorting..."
+        >${hints.hint2 || ""}</textarea>
+      </div>
+
+      <div class="lc-section">
+        <h4>Hint 3 – almost-solution outline</h4>
+        <textarea
+          id="lc-hint3"
+          class="lc-textarea"
+          placeholder="Example: Sort the array, then move left/right pointers based on sum..."
+        >${hints.hint3 || ""}</textarea>
+      </div>
+
+      <p class="lc-help">
+        Write hints for your future self. When you revisit, read Hint 1 → 2 → 3 instead of opening editorial.
+      </p>
+    </div>
+  `;
+
+  ["hint1", "hint2", "hint3"].forEach((key) => {
+    const el = container.querySelector(`#lc-${key}`);
+    el.addEventListener("blur", async () => {
+      problemData.hints[key] = el.value;
+      storage[problemData.slug] = problemData;
+      await saveLeetCoachStorage(storage);
+    });
+  });
+}
+
+// ================== Performance Tab (auto capture + manual) ==================
+function captureFromPage(problemData, storage, container) {
+  const text = document.body.innerText || "";
+
+  const runtimeMatch = text.match(/Runtime\s+(\d+)\s*ms/i);
+  const memoryMatch = text.match(/Memory\s+([\d.]+)\s*MB/i);
+
+  let status = "Unknown";
+  if (/Accepted/.test(text)) status = "Accepted";
+  else if (/Wrong Answer/.test(text)) status = "Wrong Answer";
+  else if (/Time Limit Exceeded/.test(text)) status = "Time Limit Exceeded";
+  else if (/Runtime Error/.test(text)) status = "Runtime Error";
+  else if (/Compile Error/.test(text)) status = "Compile Error";
+
+  const runtimeMs = runtimeMatch ? Number(runtimeMatch[1]) : null;
+  const memoryMB = memoryMatch ? Number(memoryMatch[1]) : null;
+
+  if (runtimeMs == null && memoryMB == null) {
+    alert(
+      "LeetCoach: Could not find Runtime/Memory on this page. Run or submit a solution first, then click Capture again."
+    );
+    return;
+  }
+
+  const rec = {
+    id: crypto.randomUUID(),
+    language: "Unknown",
+    runtimeMs,
+    memoryMB,
+    status,
+    submittedAt: Date.now(),
+  };
+
+  if (!problemData.submissions) problemData.submissions = [];
+  problemData.submissions.push(rec);
+  storage[problemData.slug] = problemData;
+
+  saveLeetCoachStorage(storage).then(() => {
+    renderPerformanceTab(container, problemData, storage);
+  });
+}
+
+function renderPerformanceTab(container, problemData, storage) {
+  const submissions = [...(problemData.submissions || [])].sort(
+    (a, b) => b.submittedAt - a.submittedAt
+  );
+
+  container.innerHTML = `
+    <div>
+      <div class="lc-section">
+        <h4>Log from LeetCode result</h4>
+        <button id="lc-perf-auto" class="lc-btn">Capture from page</button>
+        <p class="lc-help">
+          Run or submit your solution on LeetCode, then click "Capture from page".<br />
+          LeetCoach will try to read Runtime, Memory and Status automatically.
+        </p>
+      </div>
+
+      <div class="lc-section">
+        <h4>Or add manually</h4>
+        <div class="lc-row-inline">
+          <input id="lc-perf-lang" class="lc-input" placeholder="Language (e.g. Java)" />
+        </div>
+        <div class="lc-row-inline">
+          <input id="lc-perf-runtime" class="lc-input" placeholder="Runtime (ms)" />
+          <input id="lc-perf-memory" class="lc-input" placeholder="Memory (MB)" />
+        </div>
+        <div class="lc-row-inline">
+          <select id="lc-perf-status" class="lc-select">
+            <option value="Accepted">Accepted</option>
+            <option value="Wrong Answer">Wrong Answer</option>
+            <option value="Time Limit Exceeded">Time Limit Exceeded</option>
+            <option value="Runtime Error">Runtime Error</option>
+            <option value="Compile Error">Compile Error</option>
+          </select>
+          <button id="lc-perf-save" class="lc-btn">Add</button>
+        </div>
+        <p class="lc-help">
+          Manual is optional; most of the time you can just use "Capture from page".
+        </p>
+      </div>
+
+      <div class="lc-section">
+        <h4>History</h4>
+        ${
+          submissions.length === 0
+            ? `<p class="lc-help">No submissions logged yet.</p>`
+  const autoBtn = container.querySelector("#lc-perf-auto");
+  autoBtn.addEventListener("click", () =>
+    captureFromPage(problemData, storage, container)
+  );
+
+  // Collapsible manual entry
+  const collapseToggle = container.querySelector(".lc-collapse-toggle");
+  if (collapseToggle) {
+    collapseToggle.addEventListener("click", () => {
+      const target = collapseToggle.getAttribute("data-target");
+      const content = container.querySelector(`#${target}`);
+      const icon = collapseToggle.querySelector(".lc-collapse-icon");
+      
+      if (content.style.display === "none") {
+        content.style.display = "block";
+        icon.textContent = "▼";
+      } else {
+        content.style.display = "none";
+        icon.textContent = "▶";
+      }
+    });
+  }        <tr>
+              <th>#</th>
+              <th>Status</th>
+              <th>Lang</th>
+              <th>Runtime</th>
+              <th>Memory</th>
+              <th>When</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${submissions
+              .map((s, idx) => {
+                const d = new Date(s.submittedAt);
+                return `
+                  <tr>
+                    <td>${submissions.length - idx}</td>
+                    <td><span class="lc-tag-status lc-status-${(
+                      s.status || "Accepted"
+                    )
+                      .toLowerCase()
+                      .replace(/\s+/g, "-")}">${s.status || ""}</span></td>
+                    <td>${s.language || "-"}</td>
+                    <td>${s.runtimeMs != null ? s.runtimeMs + " ms" : "-"}</td>
+                    <td>${s.memoryMB != null ? s.memoryMB + " MB" : "-"}</td>
+                    <td>${d.toLocaleString()}</td>
+                  </tr>
+                `;
+              })
+              .join("")}
+          </tbody>
+        </table>
+        `
+        }
+      </div>
+    </div>
+  `;
+
+  const autoBtn = container.querySelector("#lc-perf-auto");
+  autoBtn.addEventListener("click", () =>
+    captureFromPage(problemData, storage, container)
+  );
+
+  const langInput = container.querySelector("#lc-perf-lang");
+  const runtimeInput = container.querySelector("#lc-perf-runtime");
+  const memoryInput = container.querySelector("#lc-perf-memory");
+  const statusSelect = container.querySelector("#lc-perf-status");
+  const saveBtn = container.querySelector("#lc-perf-save");
+
+  saveBtn.addEventListener("click", async () => {
+    const lang = (langInput.value || "").trim() || "Unknown";
+    const runtimeMs = runtimeInput.value ? Number(runtimeInput.value) : null;
+    const memoryMB = memoryInput.value ? Number(memoryInput.value) : null;
+    const status = statusSelect.value || "Accepted";
+
+    const rec = {
+      id: crypto.randomUUID(),
+      language: lang,
+      runtimeMs,
+      memoryMB,
+      status,
+      submittedAt: Date.now(),
+    };
+
+    if (!problemData.submissions) problemData.submissions = [];
+    problemData.submissions.push(rec);
+    storage[problemData.slug] = problemData;
+    await saveLeetCoachStorage(storage);
+
+    renderPerformanceTab(container, problemData, storage);
+  });
+}
+
+// ================== Main Init ==================
+async function initLeetCoach() {
+  const slug = getProblemSlug();
+  if (!slug) return;
+
+  const title = getProblemTitle();
+  let storage = await loadLeetCoachStorage();
+
+  if (!storage[slug]) {
+    storage[slug] = {
+      slug,
+      title,
+      testCases: [],
+      hints: { hint1: "", hint2: "", hint3: "" },
+      patterns: { patterns: [], notes: "", difficulty: "" },
+      submissions: [],
+    };
+    await saveLeetCoachStorage(storage);
+  }
+
+  const problemData = storage[slug];
+
+  // ----- Launcher button (small floating circle) -----
+  let launcher = document.getElementById("leetcoach-launcher");
+  if (!launcher) {
+    launcher = document.createElement("div");
+    launcher.id = "leetcoach-launcher";
+    launcher.textContent = "LC";
+    document.body.appendChild(launcher);
+  }
+
+  // ----- Panel -----
+  let panel = document.getElementById("leetcoach-panel");
+  if (!panel) {
+    panel = document.createElement("div");
+    panel.id = "leetcoach-panel";
+    panel.innerHTML = `
+      <div class="lc-header">
+        <div>
+          <div class="lc-title">LeetCoach</div>
+          <div class="lc-subtitle">${
+            problemData.title || problemData.slug
+          }</div>
+        </div>
+        <button id="lc-close-btn">×</button>
+      </div>
+
+      <div class="lc-tabs">
+        <button class="lc-tab lc-tab-active" data-tab="testcases">Test Cases</button>
+        <button class="lc-tab" data-tab="patterns">Patterns</button>
+        <button class="lc-tab" data-tab="hints">Hints</button>
+        <button class="lc-tab" data-tab="performance">Performance</button>
+      </div>
+
+      <div class="lc-body">
+        <div class="lc-tab-content" data-content="testcases"></div>
+        <div class="lc-tab-content" data-content="patterns" style="display:none;"></div>
+        <div class="lc-tab-content" data-content="hints" style="display:none;"></div>
+        <div class="lc-tab-content" data-content="performance" style="display:none;"></div>
+      </div>
+    `;
+    document.body.appendChild(panel);
+  }
+
+  // Tab switching
+  const tabs = panel.querySelectorAll(".lc-tab");
+  const contents = panel.querySelectorAll(".lc-tab-content");
+
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const target = tab.getAttribute("data-tab");
+
+      tabs.forEach((t) => t.classList.remove("lc-tab-active"));
+      tab.classList.add("lc-tab-active");
+
+      contents.forEach((c) => {
+        c.style.display =
+          c.getAttribute("data-content") === target ? "block" : "none";
+      });
+    });
+  });
+
+  // Close button hides panel but keeps launcher
+  const closeBtn = panel.querySelector("#lc-close-btn");
+  closeBtn.addEventListener("click", () => {
+    panel.style.display = "none";
+  });
+
+  // Launcher toggles panel visibility
+  launcher.addEventListener("click", () => {
+    panel.style.display =
+      panel.style.display === "none" || !panel.style.display ? "flex" : "none";
+  });
+
+  // Render each tab
+  const tcContainer = panel.querySelector('[data-content="testcases"]');
+  const patternsContainer = panel.querySelector('[data-content="patterns"]');
+  const hintsContainer = panel.querySelector('[data-content="hints"]');
+  const perfContainer = panel.querySelector('[data-content="performance"]');
+
+  renderTestCasesTab(tcContainer, problemData, storage);
+  renderPatternsTab(patternsContainer, problemData, storage);
+  renderHintsTab(hintsContainer, problemData, storage);
+  renderPerformanceTab(perfContainer, problemData, storage);
+
+  console.log("[LeetCoach] Initialized for:", slug);
+}
+
+window.addEventListener("load", () => {
+  setTimeout(initLeetCoach, 1500);
+});

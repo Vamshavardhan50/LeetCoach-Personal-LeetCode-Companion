@@ -1,0 +1,623 @@
+/* --- Launcher button --- */
+.lc-launcher {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.4);
+  z-index: 99998;
+  transition: all 0.3s ease;
+  user-select: none;
+}
+
+.lc-launcher:hover {
+  transform: scale(1.1);
+  box-shadow: 0 12px 32px rgba(37, 99, 235, 0.6);
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+}
+
+.lc-launcher:active {
+  transform: scale(0.95);
+}
+
+/* --- Floating panel --- */
+#leetcoach-panel,
+.lc-coach-panel {
+  position: fixed;
+  top: 80px;
+  right: 20px;
+  width: 420px;
+  max-height: calc(100vh - 100px);
+  background: #020617;
+  color: #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 99999;
+  resize: both;
+  min-width: 320px;
+  min-height: 400px;
+}
+
+/* --- Header --- */
+.lc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid #111827;
+  background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+  cursor: move;
+  user-select: none;
+}
+
+.lc-header:active {
+  cursor: grabbing;
+}
+
+.lc-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.lc-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.lc-subtitle {
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+#lc-close-btn {
+  background: transparent;
+  border: none;
+  color: #9ca3af;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* --- Tabs --- */
+.lc-tabs {
+  display: flex;
+  border-bottom: 1px solid #111827;
+}
+
+.lc-tab {
+  flex: 1;
+  padding: 8px 4px;
+  background: transparent;
+  border: none;
+  color: #9ca3af;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.lc-tab-active {
+  color: #f9fafb;
+  border-bottom: 2px solid #3b82f6;
+}
+
+/* --- Body --- */
+.lc-body {
+  padding: 8px;
+  overflow-y: auto;
+}
+
+/* --- Typography --- */
+.lc-tab-content p {
+  margin: 0;
+  color: #d1d5db;
+}
+
+.lc-section h4 {
+  margin: 0 0 4px 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* --- Sections / inputs / buttons --- */
+.lc-section {
+  margin-bottom: 8px;
+}
+
+.lc-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid #1f2937;
+  background: #020617;
+  color: #e5e7eb;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.lc-btn {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: none;
+  background: #3b82f6;
+  color: white;
+  font-size: 12px;
+  cursor: pointer;
+  margin-bottom: 4px;
+}
+
+.lc-btn:hover {
+  background: #2563eb;
+}
+
+.lc-btn-sm {
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: none;
+  background: #374151;
+  color: #e5e7eb;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.lc-btn-sm:hover {
+  background: #4b5563;
+}
+
+.lc-help {
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+/* --- Lists --- */
+.lc-list {
+  padding: 0;
+  margin: 0;
+}
+
+.lc-item {
+  background: #020617;
+  border: 1px solid #111827;
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 6px;
+}
+
+.lc-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.lc-list-main {
+  flex: 1;
+  margin-right: 6px;
+}
+
+.lc-list-title {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.lc-list-meta {
+  display: block;
+  font-size: 10px;
+  color: #6b7280;
+}
+
+.lc-list-actions {
+  display: flex;
+  gap: 4px;
+}
+
+/* --- Textareas & layout rows --- */
+.lc-textarea {
+  width: 100%;
+  min-height: 90px;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid #1f2937;
+  background: #020617;
+  color: #e5e7eb;
+  font-size: 12px;
+  resize: vertical;
+  margin-bottom: 6px;
+}
+
+.lc-row-inline {
+  display: flex;
+  gap: 4px;
+}
+
+.lc-row-inline .lc-input {
+  flex: 1;
+}
+
+.lc-row-inline .lc-btn {
+  width: auto;
+  white-space: nowrap;
+}
+
+/* --- Patterns grid --- */
+.lc-pattern-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* Pattern chips */
+.lc-pattern-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid #1f2937;
+  background: #020617;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin: 2px;
+}
+
+.lc-pattern-chip:hover {
+  border-color: #3b82f6;
+}
+
+.lc-pattern-chip-active {
+  background: #1e3a8a !important;
+  border-color: #3b82f6 !important;
+  color: #e5e7eb !important;
+}
+
+/* --- Select & badges --- */
+.lc-select-wrapper {
+  flex: 1;
+}
+
+.lc-select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid #1f2937;
+  background: #020617;
+  color: #e5e7eb;
+  font-size: 12px;
+}
+
+.lc-tag-badge {
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid #1f2937;
+  font-size: 11px;
+  color: #e5e7eb;
+  align-self: center;
+}
+
+/* --- Performance table --- */
+.lc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.lc-table th,
+.lc-table td {
+  padding: 4px 3px;
+  border-bottom: 1px solid #111827;
+  text-align: left;
+}
+
+.lc-table th {
+  font-weight: 600;
+  color: #9ca3af;
+}
+
+.lc-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* --- Status tags --- */
+.lc-tag-status {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+}
+
+.lc-status-accepted {
+  background: rgba(22, 163, 74, 0.15);
+  color: #22c55e;
+}
+
+.lc-status-wrong-answer {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+}
+
+.lc-status-time-limit-exceeded {
+  background: rgba(234, 179, 8, 0.15);
+  color: #eab308;
+}
+
+.lc-status-runtime-error {
+  background: rgba(248, 113, 113, 0.15);
+  color: #f97373;
+}
+
+.lc-status-compile-error {
+  background: rgba(129, 140, 248, 0.15);
+  color: #a5b4fc;
+}
+
+/* --- Notifications --- */
+#leetcoach-notification {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #1f2937;
+  color: #f9fafb;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+  z-index: 10000;
+  opacity: 0;
+  transform: translateY(-20px);
+  transition: all 0.3s ease;
+}
+
+#leetcoach-notification.lc-notification-show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#leetcoach-notification.lc-notification-success {
+  background: #065f46;
+  color: #d1fae5;
+}
+
+#leetcoach-notification.lc-notification-error {
+  background: #991b1b;
+  color: #fecaca;
+}
+
+#leetcoach-notification.lc-notification-warning {
+  background: #92400e;
+  color: #fef3c7;
+}
+
+#leetcoach-notification.lc-notification-info {
+  background: #1e3a8a;
+  color: #dbeafe;
+}
+
+/* --- Section Headers --- */
+.lc-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.lc-section-header h4 {
+  margin: 0;
+}
+
+/* --- Button Icon --- */
+.lc-btn-icon {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: none;
+  background: #374151;
+  color: #fbbf24;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.lc-btn-icon:hover {
+  background: #4b5563;
+  transform: scale(1.1);
+}
+
+/* --- Empty State --- */
+.lc-empty-state {
+  text-align: center;
+  padding: 24px;
+  color: #6b7280;
+}
+
+.lc-empty-icon {
+  font-size: 48px;
+  display: block;
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+
+.lc-empty-state p {
+  margin: 4px 0;
+}
+
+/* --- Stats Grid --- */
+.lc-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.lc-stat-card {
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 8px;
+  padding: 12px;
+  text-align: center;
+}
+
+.lc-stat-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: #3b82f6;
+  margin-bottom: 4px;
+}
+
+.lc-stat-label {
+  font-size: 10px;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* --- Collapsible --- */
+.lc-collapse-toggle {
+  width: 100%;
+  text-align: left;
+  padding: 8px;
+  background: transparent;
+  border: 1px solid #1f2937;
+  border-radius: 6px;
+  color: #9ca3af;
+  cursor: pointer;
+  font-size: 12px;
+  margin-bottom: 8px;
+  transition: all 0.2s;
+}
+
+.lc-collapse-toggle:hover {
+  background: #1f2937;
+  color: #e5e7eb;
+}
+
+.lc-collapse-icon {
+  display: inline-block;
+  transition: transform 0.2s;
+  margin-right: 4px;
+}
+
+.lc-collapse-content {
+  padding-top: 8px;
+}
+
+/* --- Difficulty Selector --- */
+.lc-difficulty-selector {
+  display: flex;
+  gap: 8px;
+}
+
+.lc-difficulty-btn {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #1f2937;
+  background: #0f172a;
+  color: #9ca3af;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.lc-difficulty-btn:hover {
+  border-color: #3b82f6;
+  background: #1e293b;
+}
+
+.lc-difficulty-btn.lc-difficulty-active {
+  border-color: #3b82f6;
+  background: #1e3a8a;
+  color: #e5e7eb;
+}
+
+.lc-difficulty-icon {
+  font-size: 18px;
+}
+
+/* --- Hint Components --- */
+.lc-hint-info {
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.lc-hint-icon {
+  font-size: 24px;
+  flex-shrink: 0;
+}
+
+.lc-hint-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.lc-hint-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #3b82f6;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.lc-hint-text {
+  font-size: 12px;
+}
+
+/* --- Table Enhancements --- */
+.lc-table-wrapper {
+  overflow-x: auto;
+}
+
+.lc-metric {
+  font-weight: 500;
+  color: #60a5fa;
+}
+
+.lc-date {
+  font-size: 10px;
+  color: #9ca3af;
+}
+
+/* --- Primary Button --- */
+.lc-btn-primary {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  font-weight: 600;
+}
+
+.lc-btn-primary:hover {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+}
